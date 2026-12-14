@@ -1,40 +1,60 @@
-# Camera-Calibration-Geometry
+# Camera Calibration and Geometry
 
-A Python-based implementation of a 3D-to-2D projection pipeline and intrinsic camera parameter estimation. This project demonstrates the mathematical foundations of computer vision, bridging the gap between world coordinates, robotic frames, and camera-space imagery.
+A Python computer-vision exercise on pinhole projection, homogeneous coordinate transformations and intrinsic camera-parameter estimation.
 
-## 🚀 Overview
+## Methods
 
-This repository provides a robust framework for:
-1. **Coordinate Frame Transformations**: Mapping points between World, Robot (Torso), and Camera frames using 4x4 Homogeneous Transformation Matrices.
-2. **3D-to-2D Projection**: Simulating a pinhole camera model to project 3D points onto a 2D image plane.
-3. **Intrinsic Matrix Estimation**: Recovering the camera calibration matrix ($K$) from point correspondences using the **Least Squares** method.
+- Construct a camera intrinsic matrix from focal length, principal point and pixel-scale difference.
+- Project 3D camera-frame points to 2D image coordinates via homogeneous depth division.
+- Chain homogeneous transforms between world, torso and camera frames and transform coordinates into the camera frame.
+- Estimate intrinsics from three noiseless 3D/2D correspondences by solving the linear system.
+- Estimate an unconstrained intrinsic matrix from noisy correspondences using NumPy least squares.
 
-## 🛠 Features
+The pinhole projection relation is
 
-- **Transformation Logic**: Handles translations and rotations between frames (e.g., Camera mounted on a mobile robot).
-- **Mathematical Rigor**: Implements perspective division and homogeneous normalization from scratch without relying on high-level libraries like OpenCV.
-- **Noise Robustness**: Utilizes `numpy.linalg.lstsq` to estimate intrinsic parameters accurately even when sensor data is noisy.
-- **Visualization**: 3D coordinate frame plotting using Matplotlib to verify spatial relationships.
+$$Z_c\begin{bmatrix}u\\v\\1\end{bmatrix}=K\begin{bmatrix}X_c\\Y_c\\Z_c\end{bmatrix}.$$
 
-## 📐 Mathematical Approach
+The estimation methods use known camera-frame depths to linearize this relation. The noisy estimator fits the full matrix instead of enforcing all physical pinhole constraints; independent calibration accuracy and distortion modeling are outside this exercise.
 
-The project solves the camera projection equation:
+## Layout
 
-$$Z_c \cdot \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = K \cdot \begin{bmatrix} X_c \\ Y_c \\ Z_c \end{bmatrix}$$
+| Path | Description |
+| --- | --- |
+| [camera_geometry.py](camera_geometry.py) | Reusable projection, transformation and calibration functions extracted from the notebook. |
+| [Sheet01.ipynb](Sheet01.ipynb) | Original exercise explanations and examples, calling the reusable functions. |
+| [4b_world_points.csv](4b_world_points.csv) | World points for coordinate transformation. |
+| `4c_*_noiseless.csv` | Noiseless calibration correspondences. |
+| `4d_*_noisy.csv` | Noisy calibration correspondences. |
+| [Sheet01.pdf](Sheet01.pdf) | Original exercise specification. |
+| [tests/](tests/) | Regression tests for projection, transforms and both estimators. |
 
-Where:
-- $(X_c, Y_c, Z_c)$ are 3D coordinates in the camera frame.
-- $K$ is the $3 \times 3$ Intrinsic Matrix containing focal length ($f$) and principal point ($c_x, c_y$).
-- $Z_c$ is the depth, used to linearize the system for estimation.
+## Setup
 
-## 💻 Usage
+~~~bash
+git clone https://github.com/youssefghazali80/Camera_Calibration_Geometry.git
+cd Camera_Calibration_Geometry
+python -m venv .venv
+# macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell (instead of source):
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+jupyter lab Sheet01.ipynb
+~~~
 
-```python
-import numpy as np
+Choose the environment's Python kernel and run the notebook cells in order. Or import the numerical functions directly from a Python script:
 
-# Load data and estimate the Intrinsic Matrix K
-# The function utilizes depth-scaling to linearize the projective geometry
-K_estimated = estimate_intrinsic_matrix_noiseless()
+~~~python
+from camera_geometry import estimate_intrinsic_matrix_noiseless, estimate_intrinsic_matrix_noisy
 
-print("Estimated Intrinsic Matrix (K):")
-print(K_estimated)
+print(estimate_intrinsic_matrix_noiseless())
+print(estimate_intrinsic_matrix_noisy())
+~~~
+
+The estimators resolve their default CSV inputs relative to the module, so calling them is independent of the working directory when the module is importable. To run regression checks from the repository root:
+
+~~~bash
+python -m unittest discover -s tests -v
+~~~
+
+The code uses NumPy and Matplotlib rather than high-level camera calibration libraries. It is an educational example using supplied correspondences, not a complete calibration pipeline for arbitrary cameras or data.
